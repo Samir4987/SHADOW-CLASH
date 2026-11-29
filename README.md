@@ -25,7 +25,22 @@ The repository currently contains the first SDL3 prototype:
 - Draws two temporary silhouette fighter block-outs
 - Closes with the window close button or **Escape**
 
-This is an engine/rendering scaffold, not a playable fighting game yet. Movement, animation, combat, menus, sound, and progression will be developed next.
+This is an engine/rendering scaffold, not a playable fighting game yet. Movement, animation, combat, menus, sound, and progression are still to be developed.
+
+## Development roadmap
+
+The game is being developed offline-first, in this order:
+
+1. Core fighting engine and responsive player controls
+2. Movement, jumping, crouching, attacks, combos, and blocking
+3. AI opponents and normal fights
+4. Local player progression: XP, levels, attributes, and unlocks
+5. Offline tournaments with AI-controlled opponents
+6. Offline World Championship
+7. Polish, performance checks, and Windows executable packaging
+8. Optional same-Wi-Fi LAN multiplayer, only after the complete single-player game is playable
+
+**No paid servers or online accounts are required for the planned single-player game. LAN multiplayer is deferred until after the main game is finished.**
 
 ## Build
 
@@ -48,3 +63,4 @@ Replace `<SDL3_INCLUDE>` and `<SDL3_LIB>` with the actual paths on your computer
 - Keep the game lightweight for older 32-bit PCs.
 - Prefer original or properly licensed assets.
 - Keep gameplay readable and responsive.
+- Build and test the offline game before starting multiplayer work.
