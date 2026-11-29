@@ -13,6 +13,11 @@ constexpr float GRAVITY = 1500.0f;
 constexpr float JUMP_SPEED = 590.0f;
 constexpr float PUNCH_COOLDOWN = 0.34f;
 constexpr float KICK_COOLDOWN = 0.58f;
+constexpr float SPECIAL_COST = 35.0f;
+constexpr float SPECIAL_COOLDOWN = 1.0f;
+constexpr float DODGE_DURATION = 0.22f;
+constexpr float DODGE_COOLDOWN = 0.85f;
+constexpr float DODGE_SPEED = 520.0f;
 
 struct Fighter {
     float x = 0.0f;
@@ -22,6 +27,10 @@ struct Fighter {
     float attack_timer = 0.0f;
     float cooldown = 0.0f;
     float hurt_timer = 0.0f;
+    float special_energy = 100.0f;
+    float dodge_timer = 0.0f;
+    float dodge_cooldown = 0.0f;
+    float special_cooldown = 0.0f;
     bool facing_right = true;
     bool grounded = true;
     bool crouching = false;
@@ -29,6 +38,8 @@ struct Fighter {
     bool attacking = false;
     bool kick = false;
     bool attack_hit = false;
+    bool special = false;
+    bool dodging = false;
 };
 
 void set_color(SDL_Renderer* renderer, Uint8 r, Uint8 g, Uint8 b, Uint8 a = 255) {
@@ -92,6 +103,9 @@ void draw_fighter(SDL_Renderer* renderer, const Fighter& fighter, bool player) {
     if (fighter.blocking) {
         fill_rect(renderer, center + direction * 5.0f - 5.0f, base_y + 25.0f, 13.0f, 40.0f);
         fill_rect(renderer, center - direction * 12.0f - 5.0f, base_y + 34.0f, 13.0f, 32.0f);
+    } else if (fighter.attacking && fighter.special) {
+        fill_rect(renderer, center + direction * 10.0f, base_y + 32.0f, direction * 52.0f, 18.0f);
+        fill_rect(renderer, center - direction * 20.0f, base_y + 39.0f, 14.0f, 30.0f);
     } else if (fighter.attacking && !fighter.kick) {
         fill_rect(renderer, center + direction * 12.0f, base_y + 37.0f, direction * 35.0f, 12.0f);
         fill_rect(renderer, center - direction * 20.0f, base_y + 39.0f, 14.0f, 30.0f);
@@ -102,6 +116,11 @@ void draw_fighter(SDL_Renderer* renderer, const Fighter& fighter, bool player) {
 
     if (fighter.attacking && fighter.kick) {
         fill_rect(renderer, center + direction * 14.0f, base_y + 76.0f, direction * 43.0f, 13.0f);
+    }
+
+    if (fighter.dodging) {
+        set_color(renderer, 95, 105, 125, 100);
+        fill_rect(renderer, fighter.x - 12.0f, base_y + 18.0f, FIGHTER_WIDTH + 24.0f, 74.0f);
     }
 
     // Small ground shadow.
@@ -131,14 +150,46 @@ void start_attack(Fighter& fighter, bool is_kick) {
     }
     fighter.attacking = true;
     fighter.kick = is_kick;
+    fighter.special = false;
     fighter.attack_hit = false;
     fighter.attack_timer = is_kick ? 0.38f : 0.24f;
     fighter.cooldown = is_kick ? KICK_COOLDOWN : PUNCH_COOLDOWN;
 }
 
+void start_special(Fighter& fighter) {
+    if (fighter.special_energy < SPECIAL_COST || fighter.special_cooldown > 0.0f ||
+        fighter.hurt_timer > 0.0f || fighter.attacking || fighter.dodging) {
+        return;
+    }
+    fighter.special_energy -= SPECIAL_COST;
+    fighter.special_cooldown = SPECIAL_COOLDOWN;
+    fighter.attacking = true;
+    fighter.kick = false;
+    fighter.special = true;
+    fighter.attack_hit = false;
+    fighter.attack_timer = 0.52f;
+}
+
+void start_dodge(Fighter& fighter) {
+    if (fighter.dodge_cooldown > 0.0f || fighter.hurt_timer > 0.0f ||
+        fighter.attacking || fighter.blocking || !fighter.grounded) {
+        return;
+    }
+    fighter.dodging = true;
+    fighter.dodge_timer = DODGE_DURATION;
+    fighter.dodge_cooldown = DODGE_COOLDOWN;
+}
+
 void update_fighter_timers(Fighter& fighter, float dt) {
     fighter.cooldown = std::max(0.0f, fighter.cooldown - dt);
     fighter.hurt_timer = std::max(0.0f, fighter.hurt_timer - dt);
+    fighter.dodge_cooldown = std::max(0.0f, fighter.dodge_cooldown - dt);
+    fighter.special_cooldown = std::max(0.0f, fighter.special_cooldown - dt);
+    fighter.special_energy = std::min(100.0f, fighter.special_energy + 5.0f * dt);
+    if (fighter.dodging) {
+        fighter.dodge_timer -= dt;
+        if (fighter.dodge_timer <= 0.0f) fighter.dodging = false;
+    }
     if (fighter.attacking) {
         fighter.attack_timer -= dt;
         if (fighter.attack_timer <= 0.0f) {
@@ -160,14 +211,14 @@ void apply_physics(Fighter& fighter, float dt) {
 }
 
 bool attack_connects(const Fighter& attacker, const Fighter& defender) {
-    if (!attacker.attacking || attacker.attack_hit || defender.hurt_timer > 0.0f) {
+    if (!attacker.attacking || attacker.attack_hit || defender.hurt_timer > 0.0f || defender.dodging) {
         return false;
     }
 
     const float attacker_center = attacker.x + FIGHTER_WIDTH * 0.5f;
     const float defender_center = defender.x + FIGHTER_WIDTH * 0.5f;
     const float distance = std::fabs(attacker_center - defender_center);
-    const float reach = attacker.kick ? 112.0f : 88.0f;
+    const float reach = attacker.special ? 142.0f : (attacker.kick ? 112.0f : 88.0f);
     const bool in_front = attacker.facing_right
         ? defender_center > attacker_center
         : defender_center < attacker_center;
@@ -181,7 +232,7 @@ void resolve_attack(Fighter& attacker, Fighter& defender) {
     }
 
     attacker.attack_hit = true;
-    const float damage = attacker.kick ? 13.0f : 8.0f;
+    const float damage = attacker.special ? 23.0f : (attacker.kick ? 13.0f : 8.0f);
     if (defender.blocking && defender.facing_right != attacker.facing_right) {
         defender.health = std::max(0.0f, defender.health - damage * 0.20f);
         defender.hurt_timer = 0.08f;
@@ -262,7 +313,11 @@ int main(int, char**) {
                 if (event.key.scancode == SDL_SCANCODE_G || event.key.scancode == SDL_SCANCODE_ESCAPE) {
                     running = false;
                 } else if (!round_over) {
-                    if (event.key.scancode == SDL_SCANCODE_Z) {
+                    if (event.key.scancode == SDL_SCANCODE_F) {
+                        start_special(player);
+                    } else if (event.key.scancode == SDL_SCANCODE_V) {
+                        start_dodge(player);
+                    } else if (event.key.scancode == SDL_SCANCODE_Z) {
                         start_attack(player, false);
                     } else if (event.key.scancode == SDL_SCANCODE_X) {
                         start_attack(player, true);
@@ -287,10 +342,10 @@ int main(int, char**) {
             update_fighter_timers(player, dt);
             update_fighter_timers(enemy, dt);
 
-            player.blocking = keys[SDL_SCANCODE_C] && !player.attacking;
+            player.blocking = keys[SDL_SCANCODE_C] && !player.attacking && !player.dodging;
             player.crouching = keys[SDL_SCANCODE_S] && player.grounded && !player.blocking;
 
-            if (!player.attacking && !player.blocking && player.hurt_timer <= 0.0f) {
+            if (!player.attacking && !player.blocking && !player.dodging && player.hurt_timer <= 0.0f) {
                 if (keys[SDL_SCANCODE_A]) {
                     player.x -= MOVE_SPEED * dt;
                 }
@@ -315,6 +370,8 @@ int main(int, char**) {
                     start_attack(enemy, distance < 72.0f);
                 }
             }
+
+            if (player.dodging) player.x += (player.facing_right ? 1.0f : -1.0f) * DODGE_SPEED * dt;
 
             apply_physics(player, dt);
             apply_physics(enemy, dt);
@@ -342,6 +399,10 @@ int main(int, char**) {
         draw_arena(renderer);
         draw_health_bar(renderer, 48.0f, 35.0f, player.health, false);
         draw_health_bar(renderer, 572.0f, 35.0f, enemy.health, true);
+        set_color(renderer, 5, 6, 10);
+        fill_rect(renderer, 48.0f, 59.0f, 180.0f, 8.0f);
+        set_color(renderer, 62, 111, 175);
+        fill_rect(renderer, 49.0f, 60.0f, 178.0f * player.special_energy / 100.0f, 6.0f);
         draw_fighter(renderer, player, true);
         draw_fighter(renderer, enemy, false);
         if (round_over) {
