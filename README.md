@@ -18,14 +18,7 @@ A 2D side-view silhouette fighting game built with C++ and SDL3 for 32-bit Windo
 
 ## Current development status
 
-The first offline combat prototype is now in the repository. It includes:
-
-- A dark training arena and two silhouette fighters
-- Player movement, jumping, and crouching
-- Punch and kick attacks with different reach, damage, and recovery
-- Blocking that reduces incoming damage when facing the opponent
-- A basic AI opponent that approaches and attacks
-- Health bars, knockback, round victory/defeat state, and restart
+The first offline combat prototype is in the repository. It includes a dark training arena, silhouette fighters, movement, jumping, crouching, punch and kick attacks, blocking, a basic AI opponent, health bars, knockback, and round restart.
 
 This is an early gameplay prototype, not the finished game. Character animation, polished combat balancing, menus, sound, progression, tournaments, and championship content remain on the roadmap.
 
@@ -36,26 +29,20 @@ This is an early gameplay prototype, not the finished game. Character animation,
 | A / D | Move left / right |
 | W | Jump |
 | S | Crouch |
-| J | Punch |
-| K | Kick |
-| L | Block |
-| Enter | Restart after a round ends |
-| Escape | Quit |
+| Z | Punch |
+| X | Kick |
+| C | Block |
+| H | Restart after a round ends |
+| G | Quit |
+| Escape | Quit (backup key) |
+
+The remaining planned keys from the custom layout will be assigned as their features are implemented: **F** (special attack), **V** (dodge), and **M** (menu).
 
 ## Development roadmap
 
-The game is being developed offline-first, in this order:
+The game is being developed offline-first: refine combat and controls, improve animation, expand AI fights, add local XP and leveling, add offline tournaments and the World Championship, then polish and package the Windows executable. Optional same-Wi-Fi LAN multiplayer comes only after the complete single-player game is playable.
 
-1. Refine the core fighting engine, controls, hit detection, and combat feel
-2. Improve fighter movement and add proper animation states
-3. Expand AI opponents and normal fights
-4. Add local player progression: XP, levels, attributes, and unlocks
-5. Add offline tournaments with AI-controlled opponents
-6. Add the offline World Championship
-7. Polish, performance checks, and Windows executable packaging
-8. Optional same-Wi-Fi LAN multiplayer, only after the complete single-player game is playable
-
-**No paid servers or online accounts are required for the planned single-player game. LAN multiplayer is deferred until after the main game is finished.**
+**No paid servers or online accounts are required for the planned single-player game.**
 
 ## Build
 
