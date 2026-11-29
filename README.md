@@ -18,7 +18,7 @@ A 2D side-view silhouette fighting game built with C++ and SDL3 for 32-bit Windo
 
 ## Current development status
 
-The first offline combat prototype is in the repository. It includes a dark training arena, silhouette fighters, movement, jumping, crouching, punch and kick attacks, blocking, a basic AI opponent, health bars, knockback, and round restart.
+The first offline combat prototype is in the repository. It includes a dark training arena, silhouette fighters, movement, jumping, crouching, punch and kick attacks, blocking, an energy-based special attack, a short invulnerability dodge, a basic AI opponent, health bars, knockback, and round restart.
 
 This is an early gameplay prototype, not the finished game. Character animation, polished combat balancing, menus, sound, progression, tournaments, and championship content remain on the roadmap.
 
@@ -32,11 +32,13 @@ This is an early gameplay prototype, not the finished game. Character animation,
 | Z | Punch |
 | X | Kick |
 | C | Block |
+| F | Special attack (uses energy) |
+| V | Dodge (brief evasion) |
 | H | Restart after a round ends |
 | G | Quit |
 | Escape | Quit (backup key) |
 
-The remaining planned keys from the custom layout will be assigned as their features are implemented: **F** (special attack), **V** (dodge), and **M** (menu).
+**M** is reserved for the in-game menu and will be implemented with the menu system.
 
 ## Development roadmap
 
