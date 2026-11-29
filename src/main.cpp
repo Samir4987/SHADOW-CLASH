@@ -259,18 +259,18 @@ int main(int, char**) {
             if (event.type == SDL_EVENT_QUIT) {
                 running = false;
             } else if (event.type == SDL_EVENT_KEY_DOWN && !event.key.repeat) {
-                if (event.key.scancode == SDL_SCANCODE_ESCAPE) {
+                if (event.key.scancode == SDL_SCANCODE_G || event.key.scancode == SDL_SCANCODE_ESCAPE) {
                     running = false;
                 } else if (!round_over) {
-                    if (event.key.scancode == SDL_SCANCODE_J) {
+                    if (event.key.scancode == SDL_SCANCODE_Z) {
                         start_attack(player, false);
-                    } else if (event.key.scancode == SDL_SCANCODE_K) {
+                    } else if (event.key.scancode == SDL_SCANCODE_X) {
                         start_attack(player, true);
                     } else if (event.key.scancode == SDL_SCANCODE_W && player.grounded) {
                         player.velocity_y = -JUMP_SPEED;
                         player.grounded = false;
                     }
-                } else if (event.key.scancode == SDL_SCANCODE_RETURN) {
+                } else if (event.key.scancode == SDL_SCANCODE_H) {
                     reset_round(player, enemy);
                     round_over = false;
                 }
@@ -287,7 +287,7 @@ int main(int, char**) {
             update_fighter_timers(player, dt);
             update_fighter_timers(enemy, dt);
 
-            player.blocking = keys[SDL_SCANCODE_L] && !player.attacking;
+            player.blocking = keys[SDL_SCANCODE_C] && !player.attacking;
             player.crouching = keys[SDL_SCANCODE_S] && player.grounded && !player.blocking;
 
             if (!player.attacking && !player.blocking && player.hurt_timer <= 0.0f) {
@@ -337,7 +337,6 @@ int main(int, char**) {
                 round_over = true;
                 player_won = enemy.health <= 0.0f;
             }
-        } else {
         }
 
         draw_arena(renderer);
