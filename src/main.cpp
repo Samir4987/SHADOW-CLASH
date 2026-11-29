@@ -36,6 +36,8 @@ void set_color(SDL_Renderer* renderer, Uint8 r, Uint8 g, Uint8 b, Uint8 a = 255)
 }
 
 void fill_rect(SDL_Renderer* renderer, float x, float y, float w, float h) {
+    if (w < 0.0f) { x += w; w = -w; }
+    if (h < 0.0f) { y += h; h = -h; }
     const SDL_FRect rect{x, y, w, h};
     SDL_RenderFillRect(renderer, &rect);
 }
@@ -249,7 +251,6 @@ int main(int, char**) {
     bool running = true;
     bool round_over = false;
     bool player_won = false;
-    float round_end_timer = 0.0f;
     Uint64 previous_ticks = SDL_GetTicks();
     SDL_Event event;
 
@@ -335,10 +336,8 @@ int main(int, char**) {
             if (player.health <= 0.0f || enemy.health <= 0.0f) {
                 round_over = true;
                 player_won = enemy.health <= 0.0f;
-                round_end_timer = 0.0f;
             }
         } else {
-            round_end_timer += dt;
         }
 
         draw_arena(renderer);
