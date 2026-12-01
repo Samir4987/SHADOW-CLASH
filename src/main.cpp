@@ -255,6 +255,63 @@ void reset_round(Fighter& player, Fighter& enemy) {
     enemy.facing_right = false;
 }
 
+
+void draw_text(SDL_Renderer* renderer, float x, float y, const char* text,
+               Uint8 r = 225, Uint8 g = 228, Uint8 b = 235) {
+    set_color(renderer, r, g, b);
+    SDL_RenderDebugText(renderer, x, y, text);
+}
+
+void draw_menu_backdrop(SDL_Renderer* renderer) {
+    draw_arena(renderer);
+    set_color(renderer, 0, 0, 0, 185);
+    fill_rect(renderer, 0.0f, 0.0f, 960.0f, 540.0f);
+    set_color(renderer, 48, 52, 69, 235);
+    fill_rect(renderer, 250.0f, 75.0f, 460.0f, 390.0f);
+    set_color(renderer, 105, 112, 135);
+    SDL_RenderRect(renderer, new SDL_FRect{250.0f, 75.0f, 460.0f, 390.0f});
+}
+
+void draw_menu_option(SDL_Renderer* renderer, float y, const char* label, bool selected) {
+    set_color(renderer, selected ? 74 : 31, selected ? 91 : 35, selected ? 119 : 45, 255);
+    fill_rect(renderer, 335.0f, y - 7.0f, 290.0f, 34.0f);
+    draw_text(renderer, 365.0f, y, label,
+              selected ? 255 : 195, selected ? 255 : 200, selected ? 255 : 210);
+}
+
+void draw_main_menu(SDL_Renderer* renderer, int selected, bool controls) {
+    draw_menu_backdrop(renderer);
+    draw_text(renderer, 365.0f, 112.0f, "SHADOW CLASH", 235, 239, 250);
+    if (controls) {
+        draw_text(renderer, 420.0f, 177.0f, "CONTROLS", 175, 195, 225);
+        draw_text(renderer, 345.0f, 220.0f, "A / D   MOVE LEFT / RIGHT");
+        draw_text(renderer, 345.0f, 244.0f, "W       JUMP");
+        draw_text(renderer, 345.0f, 268.0f, "S       CROUCH");
+        draw_text(renderer, 345.0f, 292.0f, "Z / X   PUNCH / KICK");
+        draw_text(renderer, 345.0f, 316.0f, "C       BLOCK");
+        draw_text(renderer, 345.0f, 340.0f, "F / V   SPECIAL / DODGE");
+        draw_text(renderer, 345.0f, 364.0f, "M       PAUSE / MENU");
+        draw_text(renderer, 345.0f, 388.0f, "H       SELECT / RESTART");
+        draw_text(renderer, 345.0f, 430.0f, "M OR H TO RETURN");
+        return;
+    }
+    draw_text(renderer, 390.0f, 170.0f, "OFFLINE FIGHTING");
+    draw_menu_option(renderer, 235.0f, "FIGHT", selected == 0);
+    draw_menu_option(renderer, 285.0f, "CONTROLS", selected == 1);
+    draw_menu_option(renderer, 335.0f, "QUIT", selected == 2);
+    draw_text(renderer, 350.0f, 410.0f, "UP / DOWN TO SELECT - H TO CONFIRM", 155, 165, 185);
+}
+
+void draw_pause_menu(SDL_Renderer* renderer, int selected) {
+    draw_menu_backdrop(renderer);
+    draw_text(renderer, 435.0f, 135.0f, "PAUSED", 235, 239, 250);
+    draw_menu_option(renderer, 220.0f, "RESUME", selected == 0);
+    draw_menu_option(renderer, 270.0f, "RESTART", selected == 1);
+    draw_menu_option(renderer, 320.0f, "MAIN MENU", selected == 2);
+    draw_menu_option(renderer, 370.0f, "QUIT", selected == 3);
+    draw_text(renderer, 370.0f, 425.0f, "UP / DOWN TO SELECT - H TO CONFIRM", 155, 165, 185);
+}
+
 void draw_round_end(SDL_Renderer* renderer, bool player_won) {
     set_color(renderer, 0, 0, 0, 175);
     fill_rect(renderer, 0.0f, 0.0f, 960.0f, 540.0f);
@@ -275,7 +332,7 @@ int main(int, char**) {
     }
 
     SDL_Window* window = SDL_CreateWindow(
-        "SHADOW CLASH - First Combat Prototype",
+        "SHADOW CLASH",
         WINDOW_WIDTH,
         WINDOW_HEIGHT,
         SDL_WINDOW_RESIZABLE
@@ -300,8 +357,13 @@ int main(int, char**) {
     reset_round(player, enemy);
 
     bool running = true;
+    bool in_main_menu = true;
+    bool show_controls = false;
+    bool paused = false;
     bool round_over = false;
     bool player_won = false;
+    int main_selection = 0;
+    int pause_selection = 0;
     Uint64 previous_ticks = SDL_GetTicks();
     SDL_Event event;
 
@@ -310,24 +372,76 @@ int main(int, char**) {
             if (event.type == SDL_EVENT_QUIT) {
                 running = false;
             } else if (event.type == SDL_EVENT_KEY_DOWN && !event.key.repeat) {
-                if (event.key.scancode == SDL_SCANCODE_G || event.key.scancode == SDL_SCANCODE_ESCAPE) {
+                const SDL_Scancode key = event.key.scancode;
+                if (key == SDL_SCANCODE_G) {
                     running = false;
-                } else if (!round_over) {
-                    if (event.key.scancode == SDL_SCANCODE_F) {
+                } else if (in_main_menu) {
+                    if (show_controls) {
+                        if (key == SDL_SCANCODE_M || key == SDL_SCANCODE_H || key == SDL_SCANCODE_ESCAPE) {
+                            show_controls = false;
+                        }
+                    } else if (key == SDL_SCANCODE_UP) {
+                        main_selection = (main_selection + 2) % 3;
+                    } else if (key == SDL_SCANCODE_DOWN) {
+                        main_selection = (main_selection + 1) % 3;
+                    } else if (key == SDL_SCANCODE_H || key == SDL_SCANCODE_RETURN || key == SDL_SCANCODE_KP_ENTER) {
+                        if (main_selection == 0) {
+                            reset_round(player, enemy);
+                            in_main_menu = false;
+                            round_over = false;
+                        } else if (main_selection == 1) {
+                            show_controls = true;
+                        } else {
+                            running = false;
+                        }
+                    }
+                } else if (paused) {
+                    if (key == SDL_SCANCODE_M || key == SDL_SCANCODE_ESCAPE) {
+                        paused = false;
+                    } else if (key == SDL_SCANCODE_UP) {
+                        pause_selection = (pause_selection + 3) % 4;
+                    } else if (key == SDL_SCANCODE_DOWN) {
+                        pause_selection = (pause_selection + 1) % 4;
+                    } else if (key == SDL_SCANCODE_H || key == SDL_SCANCODE_RETURN || key == SDL_SCANCODE_KP_ENTER) {
+                        if (pause_selection == 0) {
+                            paused = false;
+                        } else if (pause_selection == 1) {
+                            reset_round(player, enemy);
+                            round_over = false;
+                            paused = false;
+                        } else if (pause_selection == 2) {
+                            in_main_menu = true;
+                            paused = false;
+                            show_controls = false;
+                            main_selection = 0;
+                        } else {
+                            running = false;
+                        }
+                    }
+                } else if (round_over) {
+                    if (key == SDL_SCANCODE_H || key == SDL_SCANCODE_RETURN) {
+                        reset_round(player, enemy);
+                        round_over = false;
+                    } else if (key == SDL_SCANCODE_M || key == SDL_SCANCODE_ESCAPE) {
+                        in_main_menu = true;
+                        main_selection = 0;
+                    }
+                } else {
+                    if (key == SDL_SCANCODE_M || key == SDL_SCANCODE_ESCAPE) {
+                        paused = true;
+                        pause_selection = 0;
+                    } else if (key == SDL_SCANCODE_F) {
                         start_special(player);
-                    } else if (event.key.scancode == SDL_SCANCODE_V) {
+                    } else if (key == SDL_SCANCODE_V) {
                         start_dodge(player);
-                    } else if (event.key.scancode == SDL_SCANCODE_Z) {
+                    } else if (key == SDL_SCANCODE_Z) {
                         start_attack(player, false);
-                    } else if (event.key.scancode == SDL_SCANCODE_X) {
+                    } else if (key == SDL_SCANCODE_X) {
                         start_attack(player, true);
-                    } else if (event.key.scancode == SDL_SCANCODE_W && player.grounded) {
+                    } else if (key == SDL_SCANCODE_W && player.grounded) {
                         player.velocity_y = -JUMP_SPEED;
                         player.grounded = false;
                     }
-                } else if (event.key.scancode == SDL_SCANCODE_H) {
-                    reset_round(player, enemy);
-                    round_over = false;
                 }
             }
         }
@@ -338,7 +452,7 @@ int main(int, char**) {
         dt = std::clamp(dt, 0.0f, 0.033f);
 
         const bool* keys = SDL_GetKeyboardState(nullptr);
-        if (!round_over) {
+        if (!round_over && !paused && !in_main_menu) {
             update_fighter_timers(player, dt);
             update_fighter_timers(enemy, dt);
 
@@ -397,16 +511,23 @@ int main(int, char**) {
         }
 
         draw_arena(renderer);
-        draw_health_bar(renderer, 48.0f, 35.0f, player.health, false);
-        draw_health_bar(renderer, 572.0f, 35.0f, enemy.health, true);
-        set_color(renderer, 5, 6, 10);
-        fill_rect(renderer, 48.0f, 59.0f, 180.0f, 8.0f);
-        set_color(renderer, 62, 111, 175);
-        fill_rect(renderer, 49.0f, 60.0f, 178.0f * player.special_energy / 100.0f, 6.0f);
-        draw_fighter(renderer, player, true);
-        draw_fighter(renderer, enemy, false);
-        if (round_over) {
+        if (!in_main_menu) {
+            draw_health_bar(renderer, 48.0f, 35.0f, player.health, false);
+            draw_health_bar(renderer, 572.0f, 35.0f, enemy.health, true);
+            set_color(renderer, 5, 6, 10);
+            fill_rect(renderer, 48.0f, 59.0f, 180.0f, 8.0f);
+            set_color(renderer, 62, 111, 175);
+            fill_rect(renderer, 49.0f, 60.0f, 178.0f * player.special_energy / 100.0f, 6.0f);
+            draw_fighter(renderer, player, true);
+            draw_fighter(renderer, enemy, false);
+        }
+        if (in_main_menu) {
+            draw_main_menu(renderer, main_selection, show_controls);
+        } else if (paused) {
+            draw_pause_menu(renderer, pause_selection);
+        } else if (round_over) {
             draw_round_end(renderer, player_won);
+            draw_text(renderer, 365.0f, 345.0f, "H: REMATCH   M: MAIN MENU", 220, 225, 240);
         }
 
         SDL_RenderPresent(renderer);
