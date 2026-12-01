@@ -352,6 +352,7 @@ int main(int, char**) {
         SDL_Quit();
         return 1;
     }
+    SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_BLEND);
 
     Fighter player;
     Fighter enemy;
