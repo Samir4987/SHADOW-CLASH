@@ -269,7 +269,8 @@ void draw_menu_backdrop(SDL_Renderer* renderer) {
     set_color(renderer, 48, 52, 69, 235);
     fill_rect(renderer, 250.0f, 75.0f, 460.0f, 390.0f);
     set_color(renderer, 105, 112, 135);
-    SDL_RenderRect(renderer, new SDL_FRect{250.0f, 75.0f, 460.0f, 390.0f});
+    const SDL_FRect outline{250.0f, 75.0f, 460.0f, 390.0f};
+    SDL_RenderRect(renderer, &outline);
 }
 
 void draw_menu_option(SDL_Renderer* renderer, float y, const char* label, bool selected) {
